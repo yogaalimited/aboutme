@@ -105,7 +105,7 @@ footer{border-top:1px solid rgba(255,255,255,.07);padding:23px 0 30px;display:fl
       <div><h3>Something on your mind?</h3><p>Send me a thought, feedback, or just say hello. You don't need to share your email or full name.</p></div>
     </div>
     <form class="anonymous-form" id="anonymousForm">
-      <input type="hidden" name="_subject" value="New anonymous message — Danish Space">
+      <input type="hidden" id="messageSubject" name="_subject" value="📩 New message — Danish Space">
       <input type="hidden" name="_template" value="table">
       <div class="form-field"><label for="senderName">NICKNAME <span>(OPTIONAL)</span></label><input id="senderName" name="name" type="text" maxlength="40" placeholder="Leave blank to stay anonymous" autocomplete="off"></div>
       <div class="form-field"><label for="senderMessage">YOUR MESSAGE</label><textarea id="senderMessage" name="message" rows="5" minlength="3" maxlength="2000" placeholder="Write something..." required></textarea><div class="form-meta"><span>Keep it kind. No email or account needed.</span><span id="messageCount">0 / 2000</span></div></div>
@@ -140,6 +140,8 @@ document.getElementById('nextQuote').addEventListener('click',()=>{q=(q+1)%quote
 document.getElementById('year').textContent=new Date().getFullYear();
 const anonymousForm=document.getElementById('anonymousForm');
 const messageInput=document.getElementById('senderMessage');
+const senderNameInput=document.getElementById('senderName');
+senderNameInput.addEventListener('input',()=>{ if(!sendMessageBtn.disabled) sendMessageBtn.textContent=senderNameInput.value.trim() ? 'SEND MESSAGE ↗' : 'SEND ANONYMOUSLY ↗'; });
 const messageCount=document.getElementById('messageCount');
 const messageStatus=document.getElementById('messageStatus');
 const sendMessageBtn=document.getElementById('sendMessageBtn');
@@ -152,17 +154,24 @@ anonymousForm.addEventListener('submit',async(event)=>{
   messageStatus.className='form-status';
   messageStatus.textContent='Sending your note securely...';
   try{
+    const formData=new FormData(anonymousForm);
+    const nickname=(document.getElementById('senderName').value || '').trim();
+    const senderLabel=nickname || 'Anonymous';
+    formData.set('name', senderLabel);
+    formData.set('_subject', nickname
+      ? `📩 ${nickname} just dropped you a message — Danish Space`
+      : '📩 Someone just dropped you an anonymous message — Danish Space');
     const response=await fetch('https://formsubmit.co/ajax/projectdanish14@gmail.com',{
       method:'POST',
       headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify(Object.fromEntries(new FormData(anonymousForm).entries()))
+      body:JSON.stringify(Object.fromEntries(formData.entries()))
     });
     const result=await response.json();
     if(result.success===true || result.success==='true'){
       anonymousForm.reset();
       messageCount.textContent='0 / 2000';
       messageStatus.className='form-status success';
-      messageStatus.textContent='Your message has been sent. Thank you!';
+      messageStatus.textContent='Message delivered. Appreciate you dropping by!';
     }else{
       messageStatus.className='form-status error';
       messageStatus.textContent=result.message || 'Could not send right now. Please try again later.';
@@ -172,7 +181,7 @@ anonymousForm.addEventListener('submit',async(event)=>{
     messageStatus.textContent='Connection problem. Please check your internet and try again.';
   }finally{
     sendMessageBtn.disabled=false;
-    sendMessageBtn.textContent='SEND ANONYMOUSLY ↗';
+    sendMessageBtn.textContent=(document.getElementById('senderName').value.trim() ? 'SEND MESSAGE ↗' : 'SEND ANONYMOUSLY ↗');
   }
 });
 document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('navlinks').classList.toggle('open'));
